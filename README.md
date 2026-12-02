@@ -5,7 +5,7 @@ Bayesian_Analysis.R
 This script performs a national-level probabilistic simulation across key Italian maize-producing regions (Piemonte, Emilia Romagna, Veneto, Friuli Venezia Giulia, Lombardia) to evaluate the net economic benefits and adoption risks of the nitrogen-fixing technology. Specifically, it executes the following computational workflow:
 Copula Calibration & Multivariate Modeling: Implements a calibration function (calibrate_latent_rho) to establish a latent correlation structure (targeting a correlation coefficient of 0.4) using multivariate normal distributions (MASS::mvrnorm).
 Stochastic Parameter Generation: Runs Monte Carlo simulations (10,000 iterations per year) to generate correlated stochastic inputs for:
-Nitrogen efficiency: modeled through a truncated normal distribution (mean = 0.30, SD = 0.05, bounds [0, 1]).
+Nitrogen efficiency: modeled through a truncated normal distribution (mean = 0.30, SD = 0.12, bounds [0, 1]).
 Seed price increase: modeled through a triangular distribution (minimum = 0.05, maximum = 0.16, mode = 0.10).
 Economic Impact Calculation: Computes annual net economic benefits per hectare by subtracting extra seed costs (derived from regional baseline seed costs and simulated price increases) from nitrogen fertilizer cost savings.
 Risk Profiles & Credible Intervals: Aggregates annual results to calculate key statistical indicators, including the probability of economic loss (Benefit < 0), the probability of failing to meet the indifference threshold (Benefit < 30 €/ha), and 95% credible intervals (2.5th and 97.5th percentiles) for each year.
