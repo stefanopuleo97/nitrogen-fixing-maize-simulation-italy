@@ -52,10 +52,6 @@ target_regions <- c(
 )
 
 
-# ==============================================================================
-# PART 1: NATIONAL ANALYSIS 
-# ==============================================================================
-
 # Filter dataset for target regions
 maize_crops_region_calibrated <- maize_crops %>%
   filter(!!sym(col_region) %in% target_regions)
@@ -82,7 +78,7 @@ calibrate_latent_rho_national <- function(target_cor, n_sim_calib = 20000) {
       a = 0,
       b = 1,
       mean = 0.30,
-      sd = 0.05
+      sd = 0.12
     )
     
     temp_x2 <- triangle::qtriangle(
@@ -139,7 +135,7 @@ for (current_year in available_years_national) {
     a = 0,
     b = 1,
     mean = 0.30,
-    sd = 0.05
+    sd = 0.12
   )
   
   sim_seed_price_increase <- triangle::qtriangle(
@@ -154,9 +150,16 @@ for (current_year in available_years_national) {
   
   net_benefit <- nitrogen_savings - extra_seed_cost
   
+  breakeven_n_reduction <- if (mean_fertilizer_cost_per_ha > 0) {
+    breakeven_n_reduction <- extra_seed_cost / mean_fertilizer_cost_per_ha
+  } else {
+    breakeven_n_reduction <- rep(NA_real_, n_sim)
+  }
+  
   temp_results_national <- data.frame(
     Year = as.factor(current_year),
-    Benefit = net_benefit
+    Benefit = net_benefit,
+    BreakEven_N_Red = breakeven_n_reduction
   )
   
   global_results_calibrated <- rbind(
@@ -169,6 +172,8 @@ for (current_year in available_years_national) {
     ": Mean EUR/ha = ", round(mean(net_benefit), 2),
     " | Risk < 0 = ",
     round(mean(net_benefit < 0) * 100, 2),
+    "% | Break-even N red = ",
+    round(mean(breakeven_n_reduction, na.rm = TRUE) * 100, 2),
     "%\n"
   ))
 }
@@ -182,6 +187,9 @@ annual_statistics_calibrated <- global_results_calibrated %>%
     Insufficiency_Risk_Perc = mean(Benefit < indifference_threshold) * 100,
     Credible_Min_95 = quantile(Benefit, 0.025),
     Credible_Max_95 = quantile(Benefit, 0.975),
+    BreakEven_N_Red_Mean_Perc = mean(BreakEven_N_Red, na.rm = TRUE) * 100,
+    BreakEven_N_Red_Min_95_Perc = quantile(BreakEven_N_Red, 0.025, na.rm = TRUE) * 100,
+    BreakEven_N_Red_Max_95_Perc = quantile(BreakEven_N_Red, 0.975, na.rm = TRUE) * 100,
     .groups = "drop"
   )
 
@@ -209,7 +217,7 @@ calibrate_latent_rho_regional <- function(target, n_sim_calib = 20000) {
     u1_reg <- pnorm(z_matrix_reg[, 1])
     u2_reg <- pnorm(z_matrix_reg[, 2])
     
-    x1_reg <- truncnorm::qtruncnorm(u1_reg, a = 0, b = 1, mean = 0.30, sd = 0.05)
+    x1_reg <- truncnorm::qtruncnorm(u1_reg, a = 0, b = 1, mean = 0.30, sd = 0.12)
     x2_reg <- triangle::qtriangle(u2_reg, a = 0.05, b = 0.16, c = 0.10)
     
     cor(x1_reg, x2_reg)
@@ -260,7 +268,7 @@ for (current_region in target_regions) {
       a = 0,
       b = 1,
       mean = 0.30,
-      sd = 0.05
+      sd = 0.12
     )
     
     sim_seed_price_increase_reg <- triangle::qtriangle(
@@ -276,10 +284,17 @@ for (current_region in target_regions) {
     
     net_benefit_reg <- nitrogen_savings_reg - extra_seed_cost_reg
     
+    if (mean_fertilizer_cost_per_ha_reg > 0) {
+      breakeven_n_reduction_reg <- extra_seed_cost_reg / mean_fertilizer_cost_per_ha_reg
+    } else {
+      breakeven_n_reduction_reg <- rep(NA_real_, n_sim)
+    }
+    
     temp_results_regional <- data.frame(
       Region = current_region,
       Year = current_year,
-      Benefit = net_benefit_reg
+      Benefit = net_benefit_reg,
+      BreakEven_N_Red = breakeven_n_reduction_reg
     )
     
     global_results_regional <- rbind(
@@ -292,6 +307,8 @@ for (current_region in target_regions) {
       ": Mean EUR/ha = ", round(mean(net_benefit_reg), 2),
       " | Risk < 0 = ",
       round(mean(net_benefit_reg < 0) * 100, 2),
+      "% | Break-even N red = ",
+      round(mean(breakeven_n_reduction_reg, na.rm = TRUE) * 100, 2),
       "%\n"
     ))
     
@@ -307,5 +324,8 @@ regional_statistics <- global_results_regional %>%
     Insufficiency_Risk_Perc = mean(Benefit < indifference_threshold) * 100,
     Credible_Min_95 = quantile(Benefit, 0.025),
     Credible_Max_95 = quantile(Benefit, 0.975),
+    BreakEven_N_Red_Mean_Perc = mean(BreakEven_N_Red, na.rm = TRUE) * 100,
+    BreakEven_N_Red_Min_95_Perc = quantile(BreakEven_N_Red, 0.025, na.rm = TRUE) * 100,
+    BreakEven_N_Red_Max_95_Perc = quantile(BreakEven_N_Red, 0.975, na.rm = TRUE) * 100,
     .groups = "drop"
   )
